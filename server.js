@@ -6,7 +6,6 @@ import {
   triggerHomeAssistantWebhookWhenErrorOccurs
 } from "./homeassitant/homeAssistantWebhook.js";
 import { log } from "./timelog.js";
-import { publishMessage } from "./queue/publishMessage.js";
 import { retry } from "./homeassitant/RetryWrapper.js";
 import { selectPredvd } from "./qbittorrent/predvd.js";
 import { moveTodayShowsToTV } from "./qbittorrent/moveTodayShowsToTV.js";
@@ -18,9 +17,6 @@ async function main() {
     await log();
 
     console.log("Torrent cleaning process started");
-    await publishMessage({
-      message: "Torrent cleaning process started"
-    });
 
     await loginQB();
     await delay(2000, true);
@@ -57,9 +53,6 @@ console.log("✅ Torrent cleanup completed. All metadata is ready.");
     await moveTodayShowsToTV();
 
     console.log("Torrent cleaning process completed successfully");
-    await publishMessage({
-      message: "Torrent cleaning process completed successfully"
-    });
     await delay(1000, true);
 
     await retry(
@@ -70,15 +63,9 @@ console.log("✅ Torrent cleanup completed. All metadata is ready.");
     );
 
     console.log("Cleanup workflow finished");
-    await publishMessage({
-      message: "Cleanup workflow finished"
-    });
   } catch (error) {
     console.error("Fatal error in main():");
     console.error(error);
-    await publishMessage({
-      message: "Fatal error in main():"
-    });
     await retry(
       triggerHomeAssistantWebhookWhenErrorOccurs,
       { status: "error" },

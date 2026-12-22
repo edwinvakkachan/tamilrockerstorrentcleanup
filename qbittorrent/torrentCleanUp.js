@@ -1,5 +1,4 @@
 import { qb } from "./qb.js";
-import { publishMessage } from "../queue/publishMessage.js";
 import { delay } from "../delay.js";
 import { queueRadarrCleanup } from "../radarrCleanupQueue.js";
 import {
@@ -23,7 +22,7 @@ function isTVShow(name) {
 }
 
 function isPreDVD(name) {
-  return /\bpredvd\b/i.test(name);
+  return /\b(?:pre[\s._-]?dvd(?:[\s._-]?rip)?|hdcam)\b/i.test(name);
 }
 
 function getTorrentSize(torrent) {
@@ -1417,12 +1416,6 @@ for (
   console.log(
     "✅ All currently available torrent cleanup completed."
   );
-
-
-  await publishMessage({
-    message:
-      "✅ All currently available torrent cleanup completed."
-  });
 
 
   return true;

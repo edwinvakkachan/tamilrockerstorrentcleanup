@@ -19,7 +19,7 @@ export async function queueRadarrCleanup(torrent) {
     const name = torrent.name.trim();
 
     // Only process PreDVD torrents
-    if (!/\bpredvd\b/i.test(name)) {
+    if (!/\b(?:pre[\s._-]?dvd(?:[\s._-]?rip)?|hdcam)\b/i.test(name)) {
       return false;
     }
 

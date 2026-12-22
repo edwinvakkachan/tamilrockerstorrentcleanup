@@ -1,5 +1,4 @@
 import { qb } from "./qb.js";
-import { publishMessage } from "../queue/publishMessage.js";
 
 async function renameFilesForTorrents(torrents) {
   for (const torrent of torrents) {
@@ -41,9 +40,6 @@ export async function selectPredvd() {
 
   if (!torrents.length) {
     console.log("No PreDVD torrents found for today");
-    await publishMessage({
-      message: "No PreDVD torrents found for today"
-    });
     return;
   }
 
@@ -55,7 +51,8 @@ export async function selectPredvd() {
       /\bmalayalam\b/i.test(name) ||
       /\bmal\b/i.test(name);
 
-    const isPreDVD = /\bpredvd\b/i.test(name);
+    // TamilRockers releases use several spellings, sometimes with a Rip suffix.
+    const isPreDVD = /\b(?:pre[\s._-]?dvd(?:[\s._-]?rip)?|hdcam)\b/i.test(name);
 
     return isMalayalam && isPreDVD;
   });
@@ -64,9 +61,6 @@ export async function selectPredvd() {
 
   if (!showTorrents.length) {
     console.log("No PreDVD shows found for today");
-    await publishMessage({
-      message: "No PreDVD shows found for today"
-    });
     return;
   }
 
@@ -88,8 +82,5 @@ export async function selectPredvd() {
     })
   );
 
-  await publishMessage({
-    message: `Moved ${showTorrents.length} PreDVD torrents to 2tbPreDVD`
-  });
   console.log(`Moved ${showTorrents.length} PreDVD torrents to 2tbPreDVD`);
 }

@@ -1,6 +1,5 @@
 
 import { qb } from "./qb.js";
-import { publishMessage } from "../queue/publishMessage.js";
 import { delay } from "../delay.js";
 
 
@@ -16,9 +15,6 @@ export async function moveTodayShowsToTV() {
 
   if (!torrents.length) {
     console.log("No TV show torrents found for today");
-    await publishMessage({
-      message: "No TV show torrents found for today"
-    });
     return;
   }
 
@@ -60,9 +56,6 @@ export async function moveTodayShowsToTV() {
 
   if (!showTorrents.length) {
     console.log("No shows found for today");
-    await publishMessage({
-      message: "No shows found for today"
-    });
     return;
   }
 
@@ -76,8 +69,5 @@ export async function moveTodayShowsToTV() {
     })
   );
 
-  await publishMessage({
-    message: `Moved ${showTorrents.length} shows to Qbit2tbTV`
-  });
   console.log(`Moved ${showTorrents.length} shows to Qbit2tbTV`);
 }
