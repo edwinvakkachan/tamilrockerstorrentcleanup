@@ -1,3 +1,4 @@
+import "./logger.js";
 import { delay } from "./delay.js";
 import { cleanupTodayTorrents } from "./qbittorrent/torrentCleanUp.js";
 import { loginQB } from "./qbittorrent/qb.js";

@@ -35,6 +35,49 @@ function getTorrentSize(torrent) {
   return 0;
 }
 
+function formatTorrentSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "unknown size";
+  }
+
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unitIndex = 0;
+
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex++;
+  }
+
+  return `${value.toFixed(unitIndex === 0 ? 0 : 2)} ${units[unitIndex]}`;
+}
+
+async function logFinalTorrentSummary(tag) {
+  const remainingTorrents = await getTorrentsByTag(tag);
+
+  console.log("📋 FINAL SELECTED TORRENTS");
+
+  if (!remainingTorrents.length) {
+    console.log("No torrents remain after cleanup.");
+    return;
+  }
+
+  let totalSize = 0;
+
+  for (const torrent of remainingTorrents) {
+    const size = Number(torrent.size);
+    if (Number.isFinite(size) && size > 0) {
+      totalSize += size;
+    }
+
+    console.log(`• ${torrent.name} — ${formatTorrentSize(size)}`);
+  }
+
+  console.log(
+    `Selected torrents: ${remainingTorrents.length} | Total size: ${formatTorrentSize(totalSize)}`
+  );
+}
+
 function hasFullMalayalam(name) {
   return /\bmalayalam\b/i.test(name);
 }
@@ -1416,6 +1459,8 @@ for (
   console.log(
     "✅ All currently available torrent cleanup completed."
   );
+
+  await logFinalTorrentSummary(tag);
 
 
   return true;
