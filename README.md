@@ -64,6 +64,7 @@ The Compose service uses `restart: no`, so it runs as a one-shot job and does no
 - TV episode matching includes common forms such as `S01E05`, `S01 EP`, `Season 1`, `1x05`, `Episode 05`, `EP05`, complete season packs, multi-episode labels, and volume numbers.
 - Categories `2tbPreDVD` and `Qbit2tbTV` must exist in qBittorrent if category assignment is expected to succeed.
 - Before deleting a filtered torrent, its magnet, byte size, detected audio languages, filename quality label, seeders, leechers, torrent name, and type (`predvd`, `hdcam`, or `normal`) are saved in `public.magnets`. Languages, quality, and type are inferred from the torrent name; seed and peer counts come from qBittorrent.
+- At startup, rows in `public.magnets` with `created_at` more than 90 days old are deleted.
 
 ## Project layout
 

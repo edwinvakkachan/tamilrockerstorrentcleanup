@@ -11,11 +11,13 @@ import { retry } from "./homeassitant/RetryWrapper.js";
 import { selectPredvd } from "./qbittorrent/predvd.js";
 import { moveTodayShowsToTV } from "./qbittorrent/moveTodayShowsToTV.js";
 import { sortDownloadingTorrentsAlphabetically } from "./sortqbit.js";
+import { clearMagnetsOlderThan90Days } from "./db/cleanupOldMagnets.js";
 
 
 async function main() {
   try {
     await log();
+    await clearMagnetsOlderThan90Days();
 
     console.log("Torrent cleaning process started");
 
