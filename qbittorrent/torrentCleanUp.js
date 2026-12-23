@@ -1,6 +1,7 @@
 import { qb } from "./qb.js";
 import { delay } from "../delay.js";
 import { queueRadarrCleanup } from "../radarrCleanupQueue.js";
+import pool from "../db/pool.js";
 import {
   analyzeResolutions,
   getAnalyzedResolution
@@ -25,6 +26,12 @@ function isPreDVD(name) {
   return /\b(?:pre[\s._-]?dvd(?:[\s._-]?rip)?|hdcam)\b/i.test(name);
 }
 
+function classifyTorrent(name = "") {
+  if (/\bhdcam\b/i.test(name)) return "hdcam";
+  if (/\bpre[\s._-]?dvd(?:[\s._-]?rip)?\b/i.test(name)) return "predvd";
+  return "normal";
+}
+
 function getTorrentSize(torrent) {
   const size = Number(torrent.size);
 
@@ -33,6 +40,68 @@ function getTorrentSize(torrent) {
   }
 
   return 0;
+}
+
+function extractAudioLanguages(name = "") {
+  const languageAliases = [
+    ["Malayalam", /\b(?:malayalam|mal)\b/i],
+    ["Hindi", /\b(?:hindi|hin)\b/i],
+    ["English", /\b(?:english|eng)\b/i],
+    ["Tamil", /\b(?:tamil|tam)\b/i],
+    ["Telugu", /\b(?:telugu|tel)\b/i],
+    ["Kannada", /\b(?:kannada|kan)\b/i],
+    ["Bengali", /\b(?:bengali|bangla|ben)\b/i],
+    ["Marathi", /\b(?:marathi|mar)\b/i],
+    ["Punjabi", /\b(?:punjabi|pun)\b/i],
+    ["Gujarati", /\b(?:gujarati|guj)\b/i]
+  ];
+
+  return languageAliases
+    .filter(([, pattern]) => pattern.test(name))
+    .map(([language]) => language);
+}
+
+function extractQuality(name = "") {
+  if (/\b(?:2160p|4k|uhd)\b/i.test(name)) return "4K";
+  const match = name.match(/\b(1440|1080|720|576|480|360)p\b/i);
+  return match ? `${match[1]}p` : null;
+}
+
+async function recordDeletedTorrent(torrent) {
+  const magnet = torrent?.magnet || torrent?.magnet_uri;
+  const size = Number(torrent?.size);
+
+  if (typeof magnet !== "string" || !magnet.trim()) {
+    throw new Error(`Cannot record torrent size without magnet: ${torrent?.name || "unknown torrent"}`);
+  }
+  if (!Number.isSafeInteger(size) || size <= 0) {
+    throw new Error(`Cannot record invalid torrent size for ${torrent?.name || magnet}`);
+  }
+
+  await pool.query(
+    `INSERT INTO public.magnets
+       (magnet, size, audio_languages, quality, seeders, leechers, file_name, torrent_type)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (magnet)
+     DO UPDATE SET
+       size = EXCLUDED.size,
+       audio_languages = EXCLUDED.audio_languages,
+       quality = EXCLUDED.quality,
+       seeders = EXCLUDED.seeders,
+       leechers = EXCLUDED.leechers,
+       file_name = EXCLUDED.file_name,
+       torrent_type = EXCLUDED.torrent_type`,
+    [
+      magnet,
+      size,
+      extractAudioLanguages(torrent.name),
+      extractQuality(torrent.name),
+      Number.isInteger(Number(torrent.num_seeds)) ? Number(torrent.num_seeds) : null,
+      Number.isInteger(Number(torrent.num_leechs)) ? Number(torrent.num_leechs) : null,
+      torrent.name,
+      classifyTorrent(torrent.name)
+    ]
+  );
 }
 
 function hasFullMalayalam(name) {
@@ -906,6 +975,9 @@ async function deleteTorrentImmediately(
       torrent
     );
   }
+
+  // Save the matching magnet and its byte size before qBittorrent removes it.
+  await recordDeletedTorrent(torrent);
 
 
   console.log(
