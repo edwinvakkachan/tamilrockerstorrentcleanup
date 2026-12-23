@@ -847,12 +847,6 @@ export async function getTorrentsByTag(tag) {
     );
 
 
-  await delay(
-    3000,
-    true
-  );
-
-
   return data;
 }
 
@@ -1464,10 +1458,7 @@ for (
      * This is the key difference from the old logic.
      */
 
-    await delay(
-      METADATA_RETRY_INTERVAL,
-      true
-    );
+    await delay(METADATA_RETRY_INTERVAL);
 
 
     /*
